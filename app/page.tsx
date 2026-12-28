@@ -18,6 +18,8 @@ import { changes } from "./session";
 import { changeView, toggle, reset } from "./actions";
 
 type Params = Record<string, string | string[] | undefined>;
+const formatLoss = (value: string | number) =>
+	(typeof value === "number" ? value.toFixed(2) : value).replace(".", ",");
 export default async function Catalog({
 	searchParams,
 }: {
@@ -93,7 +95,7 @@ export default async function Catalog({
 					</button>
 				</form>
 			</div>
-			{!touring && ids.length > 0 && (
+			{ids.length > 0 && (
 				<aside aria-live="polite">
 					{pair.length === 2 ? (
 						<>
@@ -103,16 +105,16 @@ export default async function Catalog({
 							</h2>
 							<p>
 								Wellenlänge: {pair[0].nm} / {pair[1].nm} nm · Einfügedämpfung:{" "}
-								{pair[0].loss} / {pair[1].loss} dB
+								{formatLoss(pair[0].loss)} / {formatLoss(pair[1].loss)} dB
 							</p>
 							<strong>
 								Differenz der Dämpfung:{" "}
-								{Math.abs(Number(pair[0].loss) - Number(pair[1].loss)).toFixed(
-									2,
-								)}{" "}
+								{formatLoss(Math.abs(Number(pair[0].loss) - Number(pair[1].loss)))}{" "}
 								dB
 							</strong>
 						</>
+					) : ids.length === 2 ? (
+						"Kein Zugriff auf diesen Vergleich mit der aktiven Rolle."
 					) : (
 						"Bitte zwei zugängliche Modelle auswählen."
 					)}
@@ -164,7 +166,7 @@ export default async function Catalog({
 							<div>
 								<dt>Dämpfung</dt>
 								<dd>
-									{r.loss} <span>dB</span>
+									{formatLoss(r.loss)} <span>dB</span>
 								</dd>
 							</div>
 						</dl>
