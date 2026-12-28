@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+    restart: unless-stopped
+    network_mode: none
+    command: ["postgres", "-c", "listen_addresses="]
+    environment:
+      POSTGRES_INITDB_ARGS: "--auth-local=peer --auth-host=reject"
+      POSTGRES_PASSWORD_FILE: /proc/sys/kernel/random/uuid
+    tmpfs:
+      - /var/lib/postgresql:size=256m
+    volumes:
+      - socket:/var/run/postgresql
+      - ./init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+      - ./catalog.sql:/opt/catalog.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U north -d postgres -tAc 'SELECT count(*) FROM component' | grep -qx 6"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  web:
+    image: node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+    user: "1000:1000"
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - socket:/var/run/postgresql:ro
+      - ./runtime:/app:ro
+    ports:
+      - "127.0.0.1:13154:3000"
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NEXT_TELEMETRY_DISABLED: "1"
+      DEMO_HTTPS: "${DEMO_HTTPS:-1}"
+      CATALOG_NORTH: postgresql://north@localhost/postgres?host=%2Fvar%2Frun%2Fpostgresql
+      CATALOG_EDITOR: postgresql://editor@localhost/postgres?host=%2Fvar%2Frun%2Fpostgresql
+      CATALOG_SOUTH: postgresql://south@localhost/postgres?host=%2Fvar%2Frun%2Fpostgresql
+volumes:
+  socket:
