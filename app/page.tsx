@@ -1,3 +1,4 @@
+import { approvalId, referenceId } from "./tour-config";
 import {
 	ArrowUpRight,
 	RotateCcw,
@@ -9,6 +10,7 @@ import {
 import Form from "next/form";
 
 import { CatalogFrame } from "./catalog-frame";
+import { Guide } from "./guide";
 import { Filters } from "./filters";
 import { cookies } from "next/headers";
 import { search, lookup, view, views } from "../db/catalog";
@@ -38,6 +40,11 @@ export default async function Catalog({
 		lookup(v, ids.length === 2 ? ids : []),
 		changes(),
 	]);
+	const touring =
+		params.tour === "1" &&
+		ids.length === 2 &&
+		ids.includes(referenceId) &&
+		ids.includes(approvalId);
 	for (const row of rows) row.approved = state.get(row.id) ?? row.approved;
 	return (
 		<CatalogFrame>
@@ -54,6 +61,12 @@ export default async function Catalog({
 					</a>
 				</nav>
 			</header>
+			<Guide
+				role={v}
+				active={touring}
+				pair={pair}
+				approved={state.get(approvalId) ?? false}
+			/>
 			<section>
 				<div>
 					<small>Photonik · Labordemo</small>
@@ -80,7 +93,7 @@ export default async function Catalog({
 					</button>
 				</form>
 			</div>
-			{ids.length > 0 && (
+			{!touring && ids.length > 0 && (
 				<aside aria-live="polite">
 					{pair.length === 2 ? (
 						<>

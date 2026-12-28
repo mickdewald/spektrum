@@ -26,6 +26,10 @@ Der Runner erzeugt je Durchlauf eine zufällig benannte Datenbank und vier tempo
 
 ## Rundgang
 
+„Rundgang starten“ öffnet den Vergleich in der Leserolle Nord und setzt nur die Demo-Entscheidung für NX-420 zurück. Wechseln Sie mit „Zu Labor Süd“ bei gleicher URL das Labor und mit „In Nord prüfen“ zur Prüfrolle. Dort können Sie NX-420 freigeben. „Technik & Tests“ verlinkt die Server Component, die Drizzle-Abfrage, SQL-Regeln und Tests. Die Schritte verwenden dieselben Rollen und Datenbankzugriffe wie der freie Katalog.
+
+## Selbst ausprobieren
+
 1. In „Nord · Lesen“ nach NX suchen. NX-410 und NX-420 markieren und vergleichen (Differenz 0,14 dB).
 2. Bei unveränderter URL zu „Süd · Lesen“ wechseln. Der gespeicherte Vergleich ist jetzt gesperrt. „Filter löschen“ zeigt die drei Modelle des Südlabors.
 3. „Nord · Prüfen“ wählen und NX-420 freigeben. PostgreSQL prüft das UPDATE. Die Transaktion setzt es per Savepoint zurück. Nur das Ergebnis aus RETURNING bleibt als Cookie für bis zu 30 Minuten im eigenen Browser. „Demo zurücksetzen“ löscht die Auswahl.

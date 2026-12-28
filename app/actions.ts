@@ -1,4 +1,5 @@
 "use server";
+import { approvalId, tourUrl } from "./tour-config";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -34,10 +35,26 @@ export async function toggle(data: FormData) {
 	if (!row) return;
 	const state = await changes();
 	state.set(row.id, row.approved);
+	await saveChanges(state);
+	revalidatePath("/");
+}
+
+async function saveChanges(state: Map<number, boolean>) {
+	const jar = await cookies();
+	if (!state.size) {
+		jar.delete("decisions");
+		return;
+	}
 	jar.set(
 		"decisions",
 		Array.from(state, ([key, flag]) => key + ":" + Number(flag)).join(","),
 		preferences,
 	);
-	revalidatePath("/");
+}
+
+export async function startTour() {
+	const state = await changes();
+	if (state.delete(approvalId)) await saveChanges(state);
+	(await cookies()).set("perspective", "north", preferences);
+	redirect(tourUrl);
 }

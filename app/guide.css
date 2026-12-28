@@ -1,0 +1,218 @@
+.guide {
+	margin-top: 22px;
+	border-radius: 17px;
+	background: linear-gradient(112deg, #0e3042, #0e474f);
+	color: #fff;
+	overflow: hidden;
+}
+.guide-content {
+	position: relative;
+	padding: 23px 30px 19px;
+}
+.guide-step {
+	display: flex;
+	align-items: flex-start;
+	flex-direction: column;
+	position: relative;
+	z-index: 1;
+	width: 70%;
+	min-height: 176px;
+}
+.guide small {
+	color: #8ce4d5;
+}
+.guide h2 {
+	margin: 8px 0 6px;
+	font-size: clamp(23px, 2.1vw, 29px);
+	line-height: 1.16;
+	letter-spacing: -0.03em;
+}
+.guide-step p {
+	color: #deecf0;
+	margin: 0 0 15px;
+	max-width: 69ch;
+	font-size: 15px;
+	line-height: 1.5;
+}
+.guide-step form,
+.guide .done {
+	margin-top: auto;
+}
+.guide button,
+.guide .done {
+	background: #a0f1dc;
+	color: #093b3a;
+	border: none;
+	border-radius: 9px;
+	padding: 0 16px;
+	height: 40px;
+	gap: 8px;
+}
+.guide button:hover,
+.guide .done:hover {
+	background: #cefff1;
+	text-decoration: none;
+}
+.guide .leave {
+	position: absolute;
+	z-index: 2;
+	bottom: 19px;
+	left: 230px;
+	height: 40px;
+	color: #e5f5f4;
+	font-size: 13px;
+	font-weight: 500;
+}
+.optics {
+	width: 29%;
+	position: absolute;
+	right: 0;
+	top: 50%;
+	transform: translateY(-50%);
+}
+.guide-foot {
+	border-top: 1px solid #ffffff24;
+	background: #031c282b;
+	position: relative;
+}
+.guide-foot > span {
+	position: absolute;
+	left: 30px;
+	top: 14px;
+	font-size: 13px;
+	color: #d0e9eb;
+}
+.technology summary {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 8px;
+	width: fit-content;
+	margin-left: auto;
+	padding: 13px 30px;
+	cursor: pointer;
+	font-size: 14px;
+	font-weight: 600;
+	list-style: none;
+}
+.technology summary::-webkit-details-marker {
+	display: none;
+}
+.technology[open] summary svg:last-child {
+	transform: rotate(180deg);
+}
+.guide :focus-visible {
+	outline: 2px solid #ffcd72;
+	outline-offset: -3px;
+}
+.explanation {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 24px;
+	padding: 12px 30px 18px;
+	font-size: 14px;
+}
+.explanation h3 {
+	margin: 0;
+	font-size: 16px;
+}
+.explanation p,
+.scope {
+	color: #d7e9eb;
+}
+.explanation a {
+	display: inline;
+	padding: 0;
+	color: #a0f1dc;
+	white-space: normal;
+}
+.scope {
+	margin: 0;
+	padding: 16px 30px;
+	border-top: 1px solid #ffffff24;
+	font-size: 13px;
+}
+@media (max-width: 950px) {
+	.guide-step {
+		width: 80%;
+		min-height: 202px;
+	}
+	.optics {
+		width: 21%;
+	}
+	.explanation {
+		grid-template-columns: 1fr;
+	}
+}
+@media (max-width: 760px) {
+	.optics {
+		display: none;
+	}
+	.guide-content {
+		padding: 20px;
+	}
+	.guide-step {
+		width: 100%;
+		min-height: 201px;
+	}
+	.guide .leave {
+		left: 220px;
+		bottom: 20px;
+	}
+	.guide-foot > span {
+		position: static;
+		display: block;
+		padding: 12px 20px 0;
+	}
+	.technology summary {
+		margin: 0;
+		padding: 12px 20px;
+	}
+	.scope,
+	.explanation {
+		padding: 12px 20px;
+	}
+}
+@media (max-width: 530px) {
+	.guide {
+		margin-top: 14px;
+	}
+	.guide-step {
+		min-height: 14.5rem;
+	}
+	.guide-step p {
+		font-size: 14px;
+	}
+	.guide-content {
+		padding: 18px 16px;
+	}
+	.guide .leave {
+		left: auto;
+		right: 12px;
+		bottom: 18px;
+		font-size: 12px;
+		max-width: 90px;
+		white-space: normal;
+		text-align: center;
+		padding: 0 4px;
+	}
+	.guide button,
+	.guide .done {
+		padding: 0 10px;
+		font-size: 13px;
+		gap: 5px;
+	}
+	.guide-foot > span {
+		font-size: 12px;
+		padding: 10px 16px 0;
+	}
+	.technology summary {
+		padding: 10px 16px;
+	}
+}
+
+@media (max-width: 360px) {
+	.guide-step {
+		min-height: 16rem;
+	}
+}
