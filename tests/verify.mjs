@@ -1,6 +1,129 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { approve, closePools } from "../db/catalog.ts";
+const roles = {
+	"Nord · Lesen": { cards: 6, first: "NX-410", editable: false },
+	"Nord · Prüfen": { cards: 6, first: "NX-410", editable: true },
+	"Süd · Lesen": { cards: 3, first: "SX-700", editable: false },
+};
+
+// Runs in the browser: everything that must stay put while the role changes.
+function geometry() {
+	const box = (el) => {
+		if (!el) return null;
+		const { x, y, width, height } = el.getBoundingClientRect();
+		return [x, y, width, height].map((n) => Math.round(n * 10) / 10);
+	};
+	const find = (selector) => box(document.querySelector(selector));
+	const labelled = (text) =>
+		box(
+			[...document.querySelectorAll("button, a")].find(
+				(el) => el.textContent.trim() === text,
+			),
+		);
+	const hits = [...document.querySelectorAll("strong")].find((el) =>
+		el.textContent.endsWith("Treffer"),
+	);
+	return {
+		card: find("article"),
+		checkbox: find('article input[type="checkbox"]'),
+		values: find("article dl"),
+		hits: box(hits)?.slice(0, 2) ?? null,
+		model: find('input[aria-label="Modell"]'),
+		kind: find('[role="combobox"]'),
+		north: labelled("Nord · Lesen"),
+		editor: labelled("Nord · Prüfen"),
+		south: labelled("Süd · Lesen"),
+		search: labelled("Suchen"),
+		clear: labelled("Filter löschen"),
+		compare: labelled("Zwei Modelle vergleichen"),
+		reset: labelled("Demo zurücksetzen"),
+		scroll: [scrollX, scrollY],
+		overflow: document.documentElement.scrollWidth > innerWidth,
+	};
+}
+
+async function assertEscapeClosesSelect(page) {
+	const kind = page.getByRole("combobox", { name: "Bauart" });
+	const option = page.getByRole("option", { name: "Koppler", exact: true });
+	await kind.focus();
+	const before = await page.evaluate(geometry);
+	const value = await kind.textContent();
+	await page.keyboard.press("Enter");
+	await option.waitFor();
+	assert.deepEqual(await page.evaluate(geometry), before);
+	await page.keyboard.press("Escape");
+	await option.waitFor({ state: "hidden" });
+	assert.equal(await kind.textContent(), value);
+	await page.waitForFunction(
+		() => document.activeElement?.getAttribute("role") === "combobox",
+	);
+	assert.deepEqual(await page.evaluate(geometry), before);
+}
+
+// Expects an unfiltered "Nord · Lesen" page and leaves it in that role.
+async function assertRoleSwitchHoldsStill(page) {
+	// A small offset exposes jumps back to the top.
+	await page.evaluate(() => scrollTo(0, 40));
+	const before = await page.evaluate(geometry);
+	for (const [key, value] of Object.entries(before))
+		assert.notEqual(value, null, "Missing element: " + key);
+	assert.equal(before.overflow, false);
+	for (const name of [
+		"Nord · Prüfen",
+		"Süd · Lesen",
+		"Nord · Prüfen",
+		"Nord · Lesen",
+	]) {
+		// Sample every frame so that transient jumps count too.
+		await page.evaluate(`(() => {
+			const read = ${geometry};
+			const seen = (window.__frames = new Set());
+			const sample = () => {
+				if (window.__frames !== seen) return;
+				seen.add(JSON.stringify(read()));
+				requestAnimationFrame(sample);
+			};
+			sample();
+		})()`);
+		await page.getByRole("button", { name, exact: true }).click();
+		await page.waitForFunction(
+			({ name, cards, first, editable }) => {
+				const items = [...document.querySelectorAll("article")];
+				const buttons = [...document.querySelectorAll("button")];
+				return (
+					items.length === cards &&
+					items[0].textContent.includes(first) &&
+					buttons.some(
+						(el) =>
+							el.textContent.trim() === name &&
+							el.getAttribute("aria-pressed") === "true",
+					) &&
+					buttons.some((el) =>
+						["Freigeben", "Zurückstellen"].includes(el.textContent.trim()),
+					) === editable
+				);
+			},
+			{ name, ...roles[name] },
+		);
+		await page.waitForTimeout(250);
+		const frames = await page.evaluate(() => {
+			const seen = [...(window.__frames ?? [])];
+			window.__frames = null;
+			return seen;
+		});
+		assert(frames.length, "Role change reloaded the document: " + name);
+		for (const frame of frames)
+			assert.deepEqual(
+				JSON.parse(frame),
+				before,
+				"Layout moved switching to " + name,
+			);
+		assert.deepEqual(await page.evaluate(geometry), before);
+	}
+	await page.evaluate(() => scrollTo(0, 0));
+}
+
 export async function runChecks(
 	{ north, south, editor, empty },
 	address,
@@ -64,6 +187,7 @@ export async function runChecks(
 	});
 	signal.throwIfAborted();
 	const browser = await chromium.launch({
+		ignoreDefaultArgs: ["--hide-scrollbars"],
 		handleSIGINT: false,
 		handleSIGTERM: false,
 		handleSIGHUP: false,
@@ -73,7 +197,7 @@ export async function runChecks(
 	try {
 		signal.throwIfAborted();
 		const page = await browser.newPage({
-			viewport: { width: 1250, height: 850 },
+			viewport: { width: 1250, height: 680 },
 		});
 		page.setDefaultTimeout(6000);
 		const see = async (s) =>
@@ -87,8 +211,17 @@ export async function runChecks(
 		if (process.env.PREVIEW)
 			await page.screenshot({ path: process.env.PREVIEW });
 		await check("Combined search and type filter", async () => {
+			await assertEscapeClosesSelect(page);
+			await assertRoleSwitchHoldsStill(page);
+			await page.getByLabel("Modell", { exact: true }).fill("draft");
+			await click("Filter löschen");
+			assert.equal(
+				await page.getByLabel("Modell", { exact: true }).inputValue(),
+				"",
+			);
 			await page.getByLabel("Modell", { exact: true }).fill("nx");
-			await page.getByLabel("Bauart").selectOption({ label: "Koppler" });
+			await page.getByRole("combobox", { name: "Bauart" }).click();
+			await page.getByRole("option", { name: "Koppler", exact: true }).click();
 			await click("Suchen");
 			await see("2 Treffer");
 		});
@@ -98,9 +231,16 @@ export async function runChecks(
 			await see("Differenz der Dämpfung: 0.14 dB");
 		});
 		await check("Changing labs invalidates comparison", async () => {
+			await page.evaluate(() => scrollTo(0, 40));
+			const before = await page.evaluate(geometry);
+			assert.equal(before.scroll[1], 40);
 			await click("Süd · Lesen");
 			await see("Bitte zwei zugängliche Modelle auswählen.");
 			await see("0 Treffer");
+			const after = await page.evaluate(geometry);
+			assert.deepEqual(after.scroll, before.scroll);
+			assert.deepEqual(after.hits, before.hits);
+			assert.deepEqual(after.kind, before.kind);
 			assert.equal(await page.locator("article").count(), 0);
 		});
 		await check("Mixed direct URL discloses no foreign record", async () => {
@@ -128,6 +268,8 @@ export async function runChecks(
 			const phone = await browser.newPage({
 				viewport: { width: 375, height: 812 },
 			});
+			phone.setDefaultTimeout(6000);
+			phone.on("pageerror", (e) => errors.push(e.message));
 			await phone.goto(address);
 			await phone
 				.locator("article")
@@ -148,6 +290,11 @@ export async function runChecks(
 				await phone.screenshot({
 					path: process.env.PREVIEW.replace(".png", "-mobile.png"),
 				});
+			await assertEscapeClosesSelect(phone);
+			await assertRoleSwitchHoldsStill(phone);
+			await phone.goto(address + "/?id=101&id=102");
+			await phone.getByText("NX-410 und NX-420").waitFor();
+			await assertRoleSwitchHoldsStill(phone);
 			assert.deepEqual(errors, []);
 		});
 		await check(
