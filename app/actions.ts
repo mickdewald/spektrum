@@ -1,0 +1,43 @@
+"use server";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { approve, view } from "../db/catalog";
+import { changes, preferences } from "./session";
+
+export async function changeView(data: FormData) {
+	(await cookies()).set("perspective", view(data.get("view")), preferences);
+	revalidatePath("/");
+}
+
+export async function reset() {
+	const jar = await cookies();
+	jar.delete("perspective");
+	jar.delete("decisions");
+	redirect("/");
+}
+
+export async function toggle(data: FormData) {
+	const jar = await cookies();
+	const v = view(jar.get("perspective")?.value);
+	const id = Number(data.get("id"));
+	const value = data.get("next");
+	if (
+		v !== "editor" ||
+		!Number.isSafeInteger(id) ||
+		id < 1 ||
+		id > 2147483647 ||
+		(value !== "true" && value !== "false")
+	)
+		return;
+	const [row] = await approve(v, id, value === "true");
+	if (!row) return;
+	const state = await changes();
+	state.set(row.id, row.approved);
+	jar.set(
+		"decisions",
+		Array.from(state, ([key, flag]) => key + ":" + Number(flag)).join(","),
+		preferences,
+	);
+	revalidatePath("/");
+}

@@ -1,0 +1,32 @@
+{
+	"name": "spektrum-catalog",
+	"private": true,
+	"version": "1.0.0",
+	"type": "module",
+	"engines": {
+		"node": ">=22.18"
+	},
+	"scripts": {
+		"build": "next build --webpack",
+		"demo": "node tests/run.mjs demo",
+		"test": "node tests/run.mjs test",
+		"check": "tsc --noEmit",
+		"pretest": "npm run build",
+		"predemo": "npm run build"
+	},
+	"dependencies": {
+		"next": "16.5.3",
+		"react": "19",
+		"react-dom": "19",
+		"drizzle-orm": "0.45.4",
+		"pg": "8"
+	},
+	"devDependencies": {
+		"@types/node": "24",
+		"@types/pg": "8",
+		"@types/react": "19",
+		"@types/react-dom": "19",
+		"playwright": "1",
+		"typescript": "5.9.3"
+	}
+}
