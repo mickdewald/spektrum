@@ -48,6 +48,8 @@ Für einen lokalen Test mit Docker im Projektverzeichnis ausführen:
 
 ```sh
 docker buildx build --output type=local,dest=deploy/runtime .
+# Buildx kann den Ausgabeordner mit Modus 0700 anlegen.
+chmod 755 deploy/runtime
 cp db/catalog.sql deploy/catalog.sql
 DEMO_HTTPS=0 docker compose -f deploy/compose.yaml up -d
 curl -f http://127.0.0.1:13154/healthz
