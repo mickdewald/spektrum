@@ -29,9 +29,11 @@ export async function tour(page, address) {
 	await guide.locator("summary").click();
 	await click("Rundgang starten");
 	await expectStep("NX-410 und NX-420");
+	await page.getByText("Differenz der Dämpfung: 0,14 dB", { exact: true }).waitFor();
 	const link = page.url();
 	await click("Zu Labor Süd");
 	await expectStep("Gleicher Link, kein Zugriff");
+	await page.getByText("Kein Zugriff auf diesen Vergleich mit der aktiven Rolle.", { exact: true }).waitFor();
 	assert.equal(page.url(), link);
 	await page.reload();
 	await expectStep("Gleicher Link, kein Zugriff");

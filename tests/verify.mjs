@@ -230,14 +230,14 @@ export async function runChecks(
 		await check("Compare two components", async () => {
 			for (const id of ["NX-410", "NX-420"]) await page.getByLabel(id).check();
 			await click("Zwei Modelle vergleichen");
-			await see("Differenz der Dämpfung: 0.14 dB");
+			await see("Differenz der Dämpfung: 0,14 dB");
 		});
 		await check("Changing labs invalidates comparison", async () => {
 			await page.evaluate(() => scrollTo(0, 40));
 			const before = await page.evaluate(geometry);
 			assert.equal(before.scroll[1], 40);
 			await click("Süd · Lesen");
-			await see("Bitte zwei zugängliche Modelle auswählen.");
+			await see("Kein Zugriff auf diesen Vergleich mit der aktiven Rolle.");
 			await see("0 Treffer");
 			const after = await page.evaluate(geometry);
 			assert.deepEqual(after.scroll, before.scroll);
@@ -248,7 +248,7 @@ export async function runChecks(
 		await check("Mixed direct URL discloses no foreign record", async () => {
 			await page.goto(address + "/?id=101&id=201");
 			await see("3 Treffer");
-			await see("Bitte zwei zugängliche Modelle auswählen.");
+			await see("Kein Zugriff auf diesen Vergleich mit der aktiven Rolle.");
 			assert(!(await page.content()).includes("NX-410"));
 		});
 		await check(
