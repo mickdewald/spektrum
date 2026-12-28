@@ -15,11 +15,13 @@
 		"predemo": "npm run build"
 	},
 	"dependencies": {
-		"next": "16.5.3",
-		"react": "19",
-		"react-dom": "19",
+		"@radix-ui/react-select": "^2.5.1",
 		"drizzle-orm": "0.45.4",
-		"pg": "8"
+		"lucide-react": "^1.96.0",
+		"next": "16.5.3",
+		"pg": "8",
+		"react": "19",
+		"react-dom": "19"
 	},
 	"devDependencies": {
 		"@types/node": "24",

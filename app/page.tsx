@@ -1,3 +1,15 @@
+import {
+	ArrowUpRight,
+	RotateCcw,
+	Columns2,
+	Split,
+	ListFilter,
+	MoveRight,
+} from "lucide-react";
+import Form from "next/form";
+
+import { CatalogFrame } from "./catalog-frame";
+import { Filters } from "./filters";
 import { cookies } from "next/headers";
 import { search, lookup, view, views } from "../db/catalog";
 import { changes } from "./session";
@@ -28,16 +40,23 @@ export default async function Catalog({
 	]);
 	for (const row of rows) row.approved = state.get(row.id) ?? row.approved;
 	return (
-		<main>
+		<CatalogFrame>
 			<header>
 				<b>
 					<i /> Spektrum
 				</b>
-				<span>LABORDEMO &nbsp; / &nbsp; SYNTHETISCHE DATEN</span>
+				<nav>
+					<a href="https://github.com/mickdewald/spektrum">
+						Quellcode <ArrowUpRight />
+					</a>
+					<a href="https://michaeldewald.com/work/spektrum">
+						Zum Projekt <ArrowUpRight />
+					</a>
+				</nav>
 			</header>
 			<section>
 				<div>
-					<small>PHOTONIK &nbsp; / &nbsp; KATALOG</small>
+					<small>Photonik · Labordemo</small>
 					<h1>Optische Komponenten</h1>
 				</div>
 				<form action={changeView} aria-label="Demo-Rolle">
@@ -48,25 +67,21 @@ export default async function Catalog({
 					))}
 				</form>
 			</section>
-			<form className="filter" key={q + ":" + kind}>
-				<input
-					aria-label="Modell"
-					name="q"
-					maxLength={60}
-					defaultValue={q}
-					placeholder="Modell suchen, z. B. NX"
-				/>
-				<select aria-label="Bauart" name="kind" defaultValue={kind}>
-					<option value="">Alle Bauarten</option>
-					{["Filter", "Koppler", "Isolator"].map((x) => (
-						<option key={x}>{x}</option>
-					))}
-				</select>
-				<button className="primary">Suchen</button>
-				<a href="/">Filter löschen</a>
-			</form>
+			<Filters key={JSON.stringify([q, kind])} q={q} kind={kind} />
+			<div className="note">
+				<p>
+					Die Rolle bestimmt, welche Testdaten Sie sehen. Änderungen bleiben 30
+					Minuten in diesem Browser.
+				</p>
+				<form action={reset}>
+					<button>
+						<RotateCcw size={15} />
+						Demo zurücksetzen
+					</button>
+				</form>
+			</div>
 			{ids.length > 0 && (
-				<aside>
+				<aside aria-live="polite">
 					{pair.length === 2 ? (
 						<>
 							<small>DIREKTVERGLEICH</small>
@@ -90,31 +105,56 @@ export default async function Catalog({
 					)}
 				</aside>
 			)}
-			<form id="compare">
+			<Form action="/" scroll={false} id="compare">
 				<input type="hidden" name="q" value={q} />
 				<input type="hidden" name="kind" value={kind} />
-			</form>
+			</Form>
 			<div className="bar">
 				<strong>{rows.length} Treffer</strong>
-				<button form="compare">Zwei Modelle vergleichen</button>
+				<button form="compare">
+					<Columns2 size={16} />
+					Zwei Modelle vergleichen
+				</button>
 			</div>
 			<div className="grid" key={v + JSON.stringify(params)}>
 				{rows.map((r) => (
 					<article key={r.id}>
-						<label>
-							<input
-								form="compare"
-								type="checkbox"
-								name="id"
-								value={r.id}
-								defaultChecked={pair.some((x) => x.id === r.id)}
-							/>
-							{r.model}
-						</label>
-						<span>{r.kind}</span>
-						<p>
-							{r.nm} nm &nbsp; / &nbsp; {r.loss} dB
-						</p>
+						<div className="model">
+							<label>
+								<input
+									form="compare"
+									type="checkbox"
+									name="id"
+									value={r.id}
+									defaultChecked={pair.some((x) => x.id === r.id)}
+								/>
+								{r.model}
+							</label>
+							<span className="kind">
+								{r.kind === "Koppler" ? (
+									<Split />
+								) : r.kind === "Filter" ? (
+									<ListFilter />
+								) : (
+									<MoveRight />
+								)}
+								{r.kind}
+							</span>
+						</div>
+						<dl>
+							<div>
+								<dt>Wellenlänge</dt>
+								<dd>
+									{r.nm} <span>nm</span>
+								</dd>
+							</div>
+							<div>
+								<dt>Dämpfung</dt>
+								<dd>
+									{r.loss} <span>dB</span>
+								</dd>
+							</div>
+						</dl>
 						<footer>
 							<em className={r.approved ? "yes" : ""}>
 								{r.approved ? "Freigegeben" : "In Prüfung"}
@@ -130,22 +170,8 @@ export default async function Catalog({
 						</footer>
 					</article>
 				))}
+				{!rows.length && <p>Kein Modell gefunden. Bitte die Filter ändern.</p>}
 			</div>
-			{!rows.length && <p>Kein Modell gefunden. Bitte die Filter ändern.</p>}
-			<div className="end">
-				<p className="note">
-					Die Demo-Rolle ist frei wählbar. PostgreSQL begrenzt den Zugriff jeder
-					Rolle auf ihr Labor. Änderungen gelten nur in diesem Browser für 30
-					Minuten.
-				</p>
-				<form action={reset}>
-					<button>Demo zurücksetzen</button>
-				</form>
-			</div>
-			<nav>
-				<a href="https://github.com/mickdewald/spektrum">Quellcode ↗</a>
-				<a href="https://michaeldewald.com/work/spektrum">Zum Projekt ↗</a>
-			</nav>
-		</main>
+		</CatalogFrame>
 	);
 }
