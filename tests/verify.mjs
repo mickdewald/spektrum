@@ -1,3 +1,4 @@
+import { tour } from "./tour.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { approve, closePools } from "../db/catalog.ts";
@@ -211,6 +212,7 @@ export async function runChecks(
 		if (process.env.PREVIEW)
 			await page.screenshot({ path: process.env.PREVIEW });
 		await check("Combined search and type filter", async () => {
+			await tour(page, address);
 			await assertEscapeClosesSelect(page);
 			await assertRoleSwitchHoldsStill(page);
 			await page.getByLabel("Modell", { exact: true }).fill("draft");
@@ -292,6 +294,7 @@ export async function runChecks(
 				});
 			await assertEscapeClosesSelect(phone);
 			await assertRoleSwitchHoldsStill(phone);
+			await tour(phone, address);
 			await phone.goto(address + "/?id=101&id=102");
 			await phone.getByText("NX-410 und NX-420").waitFor();
 			await assertRoleSwitchHoldsStill(phone);
