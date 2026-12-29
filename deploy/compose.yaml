@@ -3,6 +3,9 @@ services:
     image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     restart: unless-stopped
     network_mode: none
+    labels: &backup-labels
+      # Read by the daily backup check of the host (ops-platform, scripts/backup_coverage).
+      ops.backup.ephemeral./var/run/postgresql: "PostgreSQL Unix socket only. Database state lives in tmpfs."
     command: ["postgres", "-c", "listen_addresses="]
     environment:
       POSTGRES_INITDB_ARGS: "--auth-local=peer --auth-host=reject"
@@ -23,6 +26,7 @@ services:
     user: "1000:1000"
     restart: unless-stopped
     working_dir: /app
+    labels: *backup-labels
     command: ["node", "server.js"]
     depends_on:
       db:
